@@ -1,0 +1,67 @@
+# 2 x 32 GiB Radeon AI PRO R9700 (64 GiB VRAM, gfx1201, 210 W); 256 GiB installed host RAM.
+# NemoChonk-Flash-422B-A24B-Preview (176.27 GiB single-cohort layer-banded IQ3R-S) at TP2.
+# 2x R9700 preset: expert_tiered, 124 GiB host pool (~60 GiB VRAM + ~124 GiB pinned host
+# covers the 176 GiB container with Pixtral in RAM), 131K context, 8 sequences, MTP depth 2.
+# KV dtype fp8 is carried from the TP4-verified preset; if startup refuses fp8 on sparse-MQA at
+# TP2, remove `kv-cache-dtype` (BF16) and re-check.
+# 256 GiB host RAM is required for this all-weights-in-VRAM+RAM geometry.
+# Edit `model:` and `draft-vocab:` paths before starting.
+server:
+  host: 127.0.0.1
+  port: 8000
+  kernels: libr4d,spechub,libavx,libgeneric,libref
+memory:
+  host-mib: 196608
+  gpu-headroom-mib: 128
+models:
+  nemochonk-flash:
+    aliases: [mistral-5-flash, nemochonk-flash-422b, nemochonk-flash-422b-tp2]
+    model: /models/nemochonk-flash-422b-iq3r-s.rad
+    preload: true
+    tp: 2
+    tp-wire: exact
+    placement: expert_tiered
+    host-pool-mib: 126976
+    place-shadow-slots: 4
+    place-turnover-floor: 4
+    expert-fast-adapt: true
+    expert-early-promote: true
+    draft-expert-placement: auto
+    weights-disk-tier: false
+    embedding-placement: ram
+    vision-tower-placement: ram
+    kv-cache-dtype: fp8
+    max-model-len: 131072
+    max-num-seqs: 8
+    max-num-batched-tokens: 4096
+    prefill-span: 4
+    prefill-span-first: "on"
+    prefill-span-min: 0
+    prefill-tail-snapshot: "on"
+    checkpoint-interval: 8192
+    prefix-cache-mib: 8192
+    prefix-cache-ttl: 0
+    prefix-resume: nearest
+    num-speculative-tokens: 2
+    draft-hybrid: "off"
+    draft-coupling: "on"
+    draft-verify: traversal
+    draft-depth: adaptive
+    draft-depth-load: "on"
+    draft-depth-load-from: 2
+    weight-prefetch: "off"
+    reasoning-effort: high
+    reasoning-effort-map:
+      medium: high
+      auto: high
+      xhigh: max
+    plugin-options:
+      mistrallarge5:
+        draft-vocab: /models/nemochonk-draft-vocab.txt
+        draft-vocab-rows: 49152
+        expert-split: width
+        shortcut-overlap: "off"
+        weight-prefetch: "off"
+    temp: 1.0
+    top-p: 1.0
+    min-p: 0.005

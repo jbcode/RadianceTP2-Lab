@@ -1,5 +1,7 @@
 # NemoChonk Flash 422B support is ready for review in PR #8
 
+> **Historical 4x R9700 TP4 record.** Presets and benchmark numbers referenced below are legacy 4x artifacts, now archived under `configs/legacy/` and `docs/benchmarks/legacy-tp4/`; they are not the active 2x R9700 TP2 setup.
+
 Branch: feat/nemochonk-flash-422b
 
 PR #8.

@@ -1,5 +1,7 @@
 # You now have NemoChonk TP4 RDNA4 superopts, TP4 presets, and a consistent live-row cap across GPU and host quantisers
 
+> **Historical 4x R9700 TP4 record.** Presets and benchmark numbers referenced below are legacy 4x artifacts, now archived under `configs/legacy/` and `docs/benchmarks/legacy-tp4/`; they are not the active 2x R9700 TP2 setup.
+
 Branch: feat/nemochonk-tp4-superopts
 
 PR #9.
@@ -14,7 +16,7 @@ PR #9.
 ## What you need to do
 
 1. The parent session reviews the follow-up commit and re-runs the Unraid ABI 52 build, CTest, strict Stage 2 `radisa`, and `chain_scalar_audit` at the new head.
-2. Use one of the four `configs/tp4-nemochonk-*.yaml` presets for 4x RDNA4 TP4 serving; nothing is installed or activated by this branch.
+2. Use one of the four `configs/legacy/tp4-nemochonk-*.yaml` presets for 4x RDNA4 TP4 serving; nothing is installed or activated by this branch.
 3. Parent session merges PR #9 and retires the branch worktree only after those target checks pass.
 
 ## Recommendations
@@ -34,6 +36,6 @@ PR #9.
 
 - PR #9: http://192.168.50.196:3001/pearce/radiance-tp4-lab/pulls/9
 - Branch record with ported commits, reconciliation notes, and verification: `docs/branches/nemochonk-tp4-superopts.md`
-- TP4 presets: `configs/tp4-nemochonk-nano-allvram.yaml`, `configs/tp4-nemochonk-flash-128gib.yaml`, `configs/tp4-nemochonk-flash-256gib.yaml`, `configs/tp4-nemochonk-flash-1m-8lane-256gib.yaml`
+- TP4 presets: `configs/legacy/tp4-nemochonk-nano-allvram.yaml`, `configs/legacy/tp4-nemochonk-flash-128gib.yaml`, `configs/legacy/tp4-nemochonk-flash-256gib.yaml`, `configs/legacy/tp4-nemochonk-flash-1m-8lane-256gib.yaml`
 - NemoChonk TP4 serving notes: `docs/NEMOCHONK.md`
 - Focused live-cap tests: `tests/ref_test.cpp` and `libavx/avx_check_hand.cpp`

@@ -1,5 +1,7 @@
 # tp4-ci-radisa-gate: Stage 0 radisa CI gate port
 
+> **Historical 4x R9700 TP4 record.** Presets and benchmark numbers referenced below are legacy 4x artifacts, now archived under `configs/legacy/` and `docs/benchmarks/legacy-tp4/`; they are not the active 2x R9700 TP2 setup.
+
 Branch: `chore/tp4-ci-radisa-gate` (base `main`, Radiance v2.11.0, ABI 52)
 
 ## Goal

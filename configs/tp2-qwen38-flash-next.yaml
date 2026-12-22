@@ -1,0 +1,58 @@
+# 2 x 32 GiB Radeon AI PRO R9700 (64 GiB VRAM, gfx1201, 210 W); 128+ GiB host RAM.
+# Qwen 3.8 Flash Next (114 GiB IQR-V4 container; ~66 GiB weights total, up to 24 GiB in the
+# expert_tiered host pool and ~42 GiB on cards; 47.7 GiB n-gram table read from the container/disk
+# tier at TP2; 131K context, 8 sequences, i8 KV).
+# Launch with:
+#   RADIANCE_HC_QUANT_E4M3=1
+# Edit `model:` path before starting.
+server:
+  host: 127.0.0.1
+  port: 11437
+  kernels: libr4d,spechub,libavx,libgeneric,libref
+memory:
+  gpu-memory-mib: 30720
+  host-mib: 98304
+models:
+  qwen-flash-iq4:
+    aliases: [qwen3.8-flash-next]
+    preload: true
+    model: /models/qwen3.8-next-flash-iqr-v4/qwen3.8-next-flash-iqr-v4.rad
+    tp: 2
+    max-num-seqs: 8
+    max-model-len: 131072
+    placement: expert_tiered
+    host-pool-mib: 24576
+    place-shadow-slots: 4
+    place-turnover-floor: 4
+    expert-fast-adapt: true
+    expert-early-promote: true
+    draft-expert-placement: auto
+    weights-disk-tier: false
+    embedding-placement: vram
+    vision-tower-placement: ram
+    ngram-placement: disk
+    kv-cache-dtype: i8
+    prefix-cache-mib: 16384
+    prefix-cache-ttl: 0
+    max-num-batched-tokens: 8192
+    tp-wire: exact
+    weight-prefetch: "off"
+    num-speculative-tokens: 9
+    draft-window: fixed
+    draft-coupling: "on"
+    draft-verify: traversal
+    draft-suffix: "on"
+    draft-depth: adaptive
+    draft-depth-stop: 0.88
+    draft-depth-lag: 1
+    draft-depth-load: "on"
+    prefill-span: 4
+    prefill-span-min: 0
+    prefill-span-first: "on"
+    busy-prefill-chunk: 1088
+    prefix-resume: nearest
+    reasoning-effort-map:
+      high: medium
+      "off": "off"
+      none: "off"
+      minimal: "off"

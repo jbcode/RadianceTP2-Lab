@@ -1,0 +1,36 @@
+# 2 x 32 GiB Radeon AI PRO R9700 (64 GiB VRAM, gfx1201, 210 W); 128+ GiB host RAM.
+# 2x R9700 TP2 preset for Danielkgr/Muse-Glimmer-1.5-30B-IQ8R-Radiance (34.04 GiB, integrated
+# IQ8R DFlash2 drafter + BF16 vision tower).
+# 34.04 GiB fits all_vram on 2 x 32 GiB (~17 GiB/card); the 262K/8-sequence TP4 geometry becomes
+# 131K/8 sequences. Context and rank count both halve, so per-card KV demand is roughly unchanged
+# while total KV halves. DFlash2 depth 7 is the verified TP4 setting.
+# 4x R9700 reference (210 W / -70 mV, DFlash2 depth 7, i8 KV): 225.1 tok/s weighted decode,
+# 5,454 tok/s 16K prefill. 2x TP2 benchmark pending.
+server:
+  host: 127.0.0.1
+  port: 11437
+  kernels: libr4d,spechub,libavx,libgeneric,libref
+memory:
+  gpu-headroom-mib: 128
+models:
+  muse-glimmer-1.5:
+    aliases: [muse-glimmer, museglimmer-1.5, muse15]
+    preload: true
+    model: /models/muse-glimmer-1.5/Muse-Glimmer-1.5-30B-IQ8R.rad
+    tp: 2
+    tp-wire: exact
+    p2p: auto
+    placement: all_vram
+    kv-cache-dtype: i8
+    num-speculative-tokens: 7
+    draft-hybrid: "off"
+    max-model-len: 131072
+    max-num-seqs: 8
+    max-num-batched-tokens: 8192
+    prefix-cache-mib: 4096
+    checkpoint-slots: 32
+    mm-max-patches: 16384
+    temp: 1.0
+    top-p: 0.95
+    top-k: 64
+    reasoning-effort-map: {max: xhigh}

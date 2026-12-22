@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
-"""Ingest BetterBench 0.6.1 JSON runs into docs/benchmarks/history.json
-and regenerate docs/benchmarks/summary.svg for README.md.
+"""Ingest BetterBench JSON runs into the RadianceTP2-Lab ledger
+(docs/benchmarks/history.json) and regenerate docs/benchmarks/summary.svg.
+
+The ledger contains only verified 2x R9700 TP2 runs; the legacy 4x TP4 ledger
+lives in docs/benchmarks/legacy-tp4/.
 
 Standard-library only (Python 3.10+).
 """
@@ -27,55 +30,61 @@ DEFAULT_WEIGHTS = {
     "summarization": 0.10,
 }
 
-# Canonical metadata for the active production models in RadianceTP4-Lab.
+# Canonical metadata for the active 2x R9700 TP2 models in RadianceTP2-Lab.
 MODEL_CATALOG: dict[str, dict[str, Any]] = {
     "qwen4-35b-opencast": {
         "name": "Qwen 4 35B OpenCast",
         "short": "Qwen 4 35B",
         "quant": "IQ6R + MTP-11 + OpenCast v2",
-        "tp": 4,
-        "config": "configs/tp4-qwen4-35b-opencast.yaml",
+        "tp": 2,
+        "config": "configs/tp2-qwen4-35b-opencast.yaml",
+        "hf_name": "gostar77/qwen4-35b-a3b-iq6r-radiance",
         "color": "#e5484d",
         "default_live": True,
     },
     "qwen38-flash-next": {
         "name": "Qwen 3.8 Flash Next",
         "short": "Qwen 3.8 Flash",
-        "quant": "IQR-V4 · all_vram · i8 KV",
-        "tp": 4,
-        "config": "configs/tp4-qwen38-flash-next.yaml",
+        "quant": "IQR-V4 · expert_tiered · i8 KV",
+        "tp": 2,
+        "config": "configs/tp2-qwen38-flash-next.yaml",
+        "hf_name": "StillDeadcode/qwen3.8-next-flash-iqr-v4",
         "color": "#f97316",
     },
     "mistral-nano-95b": {
         "name": "Mistral Nano 95B",
         "short": "Mistral Nano 95B",
-        "quant": "IQ8R · all_vram · MTP-4",
-        "tp": 4,
-        "config": "configs/tp4-nemochonk-nano-allvram.yaml",
+        "quant": "IQ8R · expert_tiered · MTP-4",
+        "tp": 2,
+        "config": "configs/tp2-nemochonk-nano.yaml",
+        "hf_name": "Pearcenator/NemoChonk-Nano-95B-IQ8R-Head-TP4-RAD",
         "color": "#38bdf8",
     },
     "hy4-flash-ar": {
         "name": "Hy4 Flash Auto Router",
         "short": "Hy4 Flash AR",
         "quant": "IQR-V4 · CAST v3 hy4:auto",
-        "tp": 4,
-        "config": "configs/tp4-hy4-flash-ar.yaml",
+        "tp": 2,
+        "config": "configs/tp2-hy4-flash-ar.yaml",
+        "hf_name": "hy4-flash-iqr-v4-np.rad",
         "color": "#3fb950",
     },
     "ernie55-flash": {
         "name": "ERNIE 5.5 Flash Preview",
         "short": "ERNIE 5.5 Flash",
         "quant": "IQ8R + IQR-V4 · DSpark-7",
-        "tp": 4,
-        "config": "configs/tp4-ernie55-flash.yaml",
+        "tp": 2,
+        "config": "configs/tp2-ernie55-flash.yaml",
+        "hf_name": "Changlang1/ernie55-u21",
         "color": "#a78bfa",
     },
     "mistral-flash-422b": {
         "name": "Mistral Flash 422B",
         "short": "Mistral Flash 422B",
         "quant": "IQ3R (3.52 bpw) · expert_tiered · MTP-3",
-        "tp": 4,
-        "config": "configs/tp4-nemochonk-flash-256gib.yaml",
+        "tp": 2,
+        "config": "configs/tp2-nemochonk-flash-256gib.yaml",
+        "hf_name": "Pearcenator/NemoChonk-Flash-422B-IQ3R-S-RAD",
         "color": "#ec4899",
     },
     "hemmingway-1.5": {
@@ -83,23 +92,26 @@ MODEL_CATALOG: dict[str, dict[str, Any]] = {
         "short": "Hemmingway 1.5",
         "quant": "IQ4R-S · TP2 all_vram · MTP-5",
         "tp": 2,
-        "config": "configs/tp4-hemmingway-1.5.yaml",
+        "config": "configs/tp2-hemmingway-1.5.yaml",
+        "hf_name": "gostar77/hemmingway-1.5-iq4r-s-tool-tail-mtp-gptq",
         "color": "#14b8a6",
     },
     "deepseek-v41-flash": {
         "name": "DeepSeek V4.1 Flash 1214",
         "short": "DeepSeek V4.1",
         "quant": "V2 1.83 bpw · MXFP4 DSpark · RAM Engram",
-        "tp": 4,
-        "config": "configs/tp4-ds41-256gib.yaml",
+        "tp": 2,
+        "config": "configs/tp2-ds41-128gib.yaml",
+        "hf_name": "Pearcenator/DeepSeek-V4.1-Flash-1214-IQR-V4-1.83bpw-RAD",
         "color": "#f59e0b",
     },
     "muse-glimmer-1.5": {
         "name": "Muse Glimmer 1.5 30B",
         "short": "Muse Glimmer 1.5",
-        "quant": "IQ8R · TP4 all_vram · DFlash2-7",
-        "tp": 4,
-        "config": "configs/tp4-muse-glimmer-1.5.yaml",
+        "quant": "IQ8R · TP2 all_vram · DFlash2-7",
+        "tp": 2,
+        "config": "configs/tp2-muse-glimmer-1.5.yaml",
+        "hf_name": "Danielkgr/Muse-Glimmer-1.5-30B-IQ8R-Radiance",
         "color": "#94a3b8",
     },
 }
@@ -154,6 +166,12 @@ def format_central(utc_dt: dt.datetime) -> str:
     ampm = "a.m." if local.hour < 12 else "p.m."
     tz = local.tzname() or "CST"
     return f"{local.strftime('%b')} {local.day}, {local.year} · {hour12}:{local.strftime('%M')} {ampm} {tz}"
+
+
+def format_central_date_only(utc_dt: dt.datetime) -> str:
+    """Format a date-only timestamp without inventing a clock time."""
+    local = utc_dt.astimezone(CENTRAL)
+    return f"{local.strftime('%b')} {local.day}, {local.year}"
 
 
 def extract_decode(data: dict[str, Any]) -> dict[str, Any] | None:
@@ -313,7 +331,7 @@ def load_history(path: Path) -> dict[str, Any]:
         return json.loads(path.read_text())
     return {
         "schema_version": 1,
-        "hardware": "4x AMD Radeon AI PRO R9700 (128 GiB VRAM, gfx1201, ROCm 7.2, 210 W / -70 mV)",
+        "hardware": "2x AMD Radeon AI PRO R9700 (64 GiB VRAM, gfx1201, ROCm 7.2, 210 W / -70 mV), TP2, host baseline 256 GiB (128 GiB verified preset)",
         "updated_utc": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "models": MODEL_CATALOG,
         "runs": [],
@@ -323,12 +341,22 @@ def load_history(path: Path) -> dict[str, Any]:
 def save_history(path: Path, hist: dict[str, Any]) -> None:
     hist["models"] = MODEL_CATALOG
     hist["runs"] = sorted(hist["runs"], key=lambda r: (r["timestamp_utc"], r["model_key"]))
-    latest_ts = max(
-        (parse_timestamp(r["timestamp_utc"]) for r in hist["runs"]),
-        default=dt.datetime.now(dt.timezone.utc),
+    latest_run = max(
+        hist["runs"],
+        key=lambda r: (parse_timestamp(r["timestamp_utc"]), r["model_key"]),
+        default=None,
     )
+    if latest_run is None:
+        latest_ts = dt.datetime.now(dt.timezone.utc)
+        updated_cst = format_central(latest_ts)
+    else:
+        latest_ts = parse_timestamp(latest_run["timestamp_utc"])
+        if latest_run.get("timestamp_precision") == "date":
+            updated_cst = format_central_date_only(latest_ts)
+        else:
+            updated_cst = format_central(latest_ts)
     hist["updated_utc"] = latest_ts.strftime("%Y-%m-%dT%H:%M:%SZ")
-    hist["updated_cst"] = format_central(latest_ts)
+    hist["updated_cst"] = updated_cst
     path.parent.mkdir(parents=True, exist_ok=True)
     if len(hist["runs"]) > 50:
         path.write_text(json.dumps(hist, separators=(",", ":")) + "\n")
@@ -347,6 +375,13 @@ def latest_by_model(hist: dict[str, Any]) -> dict[str, dict[str, Any]]:
 
 
 def render_summary_svg(hist: dict[str, Any], svg_path: Path) -> None:
+    hardware = str(hist.get("hardware") or "")
+    if "4x" in hardware or "2x" not in hardware or "TP2" not in hardware:
+        raise ValueError(
+            "summary.svg only renders the verified 2x TP2 ledger; refusing to relabel "
+            "4x TP4 data. The legacy 4x archive is preserved verbatim in "
+            "docs/benchmarks/legacy-tp4/."
+        )
     latest = latest_by_model(hist)
     rows: list[dict[str, Any]] = []
     for mk, meta in MODEL_CATALOG.items():
@@ -372,6 +407,7 @@ def render_summary_svg(hist: dict[str, Any], svg_path: Path) -> None:
                 "ttft": ttft,
                 "version": run.get("radiance_version") or "",
                 "default_live": bool(meta.get("default_live")),
+                "is_summary": run.get("evidence") == "summary",
             }
         )
 
@@ -387,7 +423,7 @@ def render_summary_svg(hist: dict[str, Any], svg_path: Path) -> None:
     header_h = 84
     col_header_h = 30
     row_h = 46
-    footer_h = 44
+    footer_h = 60
     height = header_h + col_header_h + len(rows) * row_h + footer_h
 
     name_x = pad_x
@@ -397,9 +433,12 @@ def render_summary_svg(hist: dict[str, Any], svg_path: Path) -> None:
     pf_w = 290
 
     updated_cst = hist.get("updated_cst") or format_central(dt.datetime.now(dt.timezone.utc))
+    subtitle = "Verified 2x TP2 runs only · Models without a verified 2x run are omitted"
+    if any(r["is_summary"] for r in rows):
+        subtitle += " · SUMMARY = merge-record summary (raw BetterBench JSON not archived)"
 
     parts: list[str] = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-label="RadianceTP4-Lab production model decode and prefill benchmarks">',
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-label="RadianceTP2-Lab verified 2x R9700 TP2 model decode and prefill benchmarks">',
         "<defs>",
         "  <style>",
         '    .bg { fill: #0d1117; stroke: #262c36; stroke-width: 1; }',
@@ -416,13 +455,15 @@ def render_summary_svg(hist: dict[str, Any], svg_path: Path) -> None:
         '    .badge-txt { fill: #e6edf3; font: 600 10px ui-monospace, SFMono-Regular, Menlo, monospace; }',
         '    .live { fill: #132a1c; stroke: #2ea043; stroke-width: 1; }',
         '    .live-txt { fill: #3fb950; font: 600 9.5px ui-monospace, SFMono-Regular, Menlo, monospace; }',
+        '    .summary { fill: #2b2110; stroke: #9e6a03; stroke-width: 1; }',
+        '    .summary-txt { fill: #e3b341; font: 600 9.5px ui-monospace, SFMono-Regular, Menlo, monospace; }',
         "  </style>",
         "</defs>",
         f'<rect class="bg" x="0.5" y="0.5" width="{width-1}" height="{height-1}" rx="10" />',
-        f'<text class="title" x="{pad_x}" y="34">RadianceTP4-Lab · Production Model Speeds (4x R9700, 210 W)</text>',
-        f'<text class="sub" x="{pad_x}" y="56">Unified Radiance v2.11.0 + DS41 V2 Wave 7C · BetterBench 26.12.2.2 weighted decode &amp; 16K cold prefill</text>',
+        f'<text class="title" x="{pad_x}" y="34">RadianceTP2-Lab · Verified 2x R9700 TP2 Model Speeds (64 GiB VRAM, 210 W)</text>',
+        f'<text class="sub" x="{pad_x}" y="56">{html.escape(subtitle)}</text>',
         f'<rect class="badge" x="{width - pad_x - 196}" y="20" width="196" height="24" rx="12" />',
-        f'<text class="badge-txt" x="{width - pad_x - 98}" y="35.5" text-anchor="middle">gfx1201 · 128 GiB VRAM</text>',
+        f'<text class="badge-txt" x="{width - pad_x - 98}" y="35.5" text-anchor="middle">2x R9700 · 64 GiB VRAM · TP2</text>',
         f'<line class="grid" x1="{pad_x}" y1="{header_h - 6}" x2="{width - pad_x}" y2="{header_h - 6}" />',
     ]
 
@@ -445,6 +486,9 @@ def render_summary_svg(hist: dict[str, Any], svg_path: Path) -> None:
         if r["default_live"]:
             parts.append(f'<rect class="live" x="{name_x + 178}" y="{ry + 9}" width="40" height="15" rx="7.5" />')
             parts.append(f'<text class="live-txt" x="{name_x + 198}" y="{ry + 19.5}" text-anchor="middle">LIVE</text>')
+        if r["is_summary"]:
+            parts.append(f'<rect class="summary" x="{name_x + 214}" y="{ry + 9}" width="56" height="15" rx="7.5" />')
+            parts.append(f'<text class="summary-txt" x="{name_x + 242}" y="{ry + 19.5}" text-anchor="middle">SUMMARY</text>')
         parts.append(f'<text class="mmeta" x="{name_x + 16}" y="{ry + 36}">{quant_esc}</text>')
 
         # Decode bar
@@ -471,10 +515,13 @@ def render_summary_svg(hist: dict[str, Any], svg_path: Path) -> None:
             depth_k = int(round(r["prefill_depth"] / 1000))
             parts.append(f'<text class="valm" x="{pf_x}" y="{ry + 39}">@{depth_k}K prompt</text>')
 
-    fy = height - 16
+    fy1 = height - 32
+    fy2 = height - 12
     parts.append(f'<line class="grid" x1="{pad_x}" y1="{height - footer_h + 4}" x2="{width - pad_x}" y2="{height - footer_h + 4}" />')
-    parts.append(f'<text class="sub" x="{pad_x}" y="{fy}">Updated {html.escape(updated_cst)} · Source: docs/benchmarks/history.json</text>')
-    parts.append(f'<text class="valm" x="{width - pad_x}" y="{fy}" text-anchor="end">Interactive history &amp; filters: pearcenator.github.io/RadianceTP4-Lab</text>')
+    parts.append(f'<text class="sub" x="{pad_x}" y="{fy1}">Verified 2x TP2 runs only · Updated {html.escape(updated_cst)}</text>')
+    parts.append(f'<text class="valm" x="{width - pad_x}" y="{fy1}" text-anchor="end">Dashboard: docs/index.html · Repo: https://github.com/jbcode/RadianceTP2-Lab</text>')
+    parts.append(f'<text class="sub" x="{pad_x}" y="{fy2}">Source: docs/benchmarks/history.json · Legacy 4x TP4 archive: docs/benchmarks/legacy-tp4/</text>')
+    parts.append(f'<text class="valm" x="{width - pad_x}" y="{fy2}" text-anchor="end">gfx1201 · ROCm 7.2 · 210 W / -70 mV</text>')
     parts.append("</svg>\n")
 
     svg_path.parent.mkdir(parents=True, exist_ok=True)
@@ -482,7 +529,7 @@ def render_summary_svg(hist: dict[str, Any], svg_path: Path) -> None:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Record BetterBench JSON runs and regenerate README SVG.")
+    ap = argparse.ArgumentParser(description="Record BetterBench JSON runs and regenerate the RadianceTP2-Lab benchmark SVG.")
     ap.add_argument("--history", type=Path, default=Path("docs/benchmarks/history.json"))
     ap.add_argument("--svg", type=Path, default=Path("docs/benchmarks/summary.svg"))
     ap.add_argument("--render-only", action="store_true", help="Only regenerate summary.svg from history.json")
@@ -497,6 +544,11 @@ def main() -> None:
     args = ap.parse_args()
 
     hist = load_history(args.history)
+    if "4x" in str(hist.get("hardware") or ""):
+        ap.error(
+            f"refusing to modify or render the legacy 4x TP4 archive ({args.history}); "
+            "its history.json and summary.svg are preserved verbatim in docs/benchmarks/legacy-tp4/"
+        )
     if not args.render_only:
         if not args.model_key:
             ap.error("--model-key is required unless --render-only is set")

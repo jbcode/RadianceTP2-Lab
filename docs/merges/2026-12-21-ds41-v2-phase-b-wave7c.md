@@ -1,5 +1,7 @@
 # Merge Summary: DeepSeek-V4.1-Flash V2 (`feat/ds41-phase-c`)
 
+> **Historical 4x R9700 TP4 record.** Presets and benchmark numbers referenced below are legacy 4x artifacts, now archived under `configs/legacy/` and `docs/benchmarks/legacy-tp4/`; they are not the active 2x R9700 TP2 setup.
+
 **Date:** December 21, 2026
 **Branch:** `feat/ds41-phase-c` -> `main`
 **Target Hardware:** 4x AMD Radeon AI PRO R9700 (128 GiB VRAM, 251 GiB host RAM, 210 W / -70 mV locked, stock 1259 MHz MCLK) and verified 2x R9700 TP2 + 128 GiB RAM preset

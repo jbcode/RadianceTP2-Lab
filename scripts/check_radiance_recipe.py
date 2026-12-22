@@ -10,10 +10,13 @@ mean the recipe loads: the converter is the authority.
   matches no tensor name that has no braces in it.
 * duplicate-option: `add_option()` refuses the same `key=value` key twice on one rule line
   (recipe.cpp:74-78, "option 'k' given twice").
-* tp4-k / tp4-group, only with `--check-tp4-k GLOB:K`. This is an assertion you supply, not a
+* tp4-k / tp4-group and tp2-k / tp2-group, only with `--check-tp4-k GLOB:K` / `--check-tp2-k GLOB:K`.
+  This is an assertion you supply, not a
   rule of the recipe parser (recipe.cpp knows nothing about tensor parallelism): "tensors
-  matching GLOB have input width K and are cut evenly in four along K". Under that assumption
-  a rule's `group=<G>` must divide `K // 4` and K must be a multiple of 4. Radiance v2.11.0
+  matching GLOB have input width K and are cut evenly in four (TP4) or two (TP2) along K".
+  Under that assumption a rule's `group=<G>` must divide `K // world` and K must be a multiple
+  of `world`. The TP2 check is the active RadianceTP2-Lab 2x R9700 validation; the TP4 check is
+  retained for the archived 4x presets. Radiance v2.11.0
   plugins do not all cut evenly: arch/common/rad_arch.h:1254-1265 splits whole 128-column scale
   groups with the remainder going to the first ranks, and arch/deepseek41/deepseek41.cpp:899-912
   cuts the shared expert in 256-column blocks (768/512/512/512 at four ranks). Use the flag only
@@ -172,10 +175,70 @@ def check_recipe(
     text: str,
     tp4_entries: Sequence[Tuple[str, int]] = (),
     environ: Optional[Dict[str, str]] = None,
+    tp2_entries: Sequence[Tuple[str, int]] = (),
 ) -> List[Finding]:
     """Return every finding for the recipe text; empty means clean."""
     env = os.environ if environ is None else environ
     findings: List[Finding] = []
+
+    def check_split(
+        rule: Rule,
+        match_pattern: str,
+        group_value: Optional[str],
+        entries: Sequence[Tuple[str, int]],
+        world: int,
+        prefix: str,
+    ) -> None:
+        for glob, k in entries:
+            if not recipe_glob(glob, match_pattern):
+                continue
+            if k % world != 0:
+                findings.append(
+                    Finding(
+                        rule.line,
+                        "%s-k" % prefix,
+                        "--check-%s-k %s:%d: K=%d is not a multiple of %d, so there is no even "
+                        "K // %d slice to check (plugins that split unevenly cut whole blocks)"
+                        % (prefix, glob, k, k, world, world),
+                    )
+                )
+                continue
+            if group_value is None:
+                continue
+            expanded, error = _expand_env(group_value, env)
+            if expanded is None:
+                findings.append(
+                    Finding(
+                        rule.line,
+                        "%s-group" % prefix,
+                        "group=%s cannot be checked against %s:%d: %s"
+                        % (group_value, glob, k, error),
+                    )
+                )
+                continue
+            try:
+                group = int(expanded, 10)
+            except ValueError:
+                findings.append(
+                    Finding(
+                        rule.line,
+                        "%s-group" % prefix,
+                        "group=%s is not a whole number" % group_value,
+                    )
+                )
+                continue
+            per_rank = k // world
+            if group <= 0 or per_rank % group != 0:
+                findings.append(
+                    Finding(
+                        rule.line,
+                        "%s-group" % prefix,
+                        "group=%s does not divide %d // %d = %d (--check-%s-k %s:%d); an even "
+                        "%s-way K slice would cut a scale group"
+                        % (group_value, k, world, per_rank, prefix, glob, k, world),
+                    )
+                )
+
     for rule in parse_rules(text):
         if "{" in rule.pattern or "}" in rule.pattern:
             findings.append(
@@ -206,60 +269,13 @@ def check_recipe(
             if key == "group":
                 group_value = value
         match_pattern = strip_rank_prefix(rule.pattern)
-        for glob, k in tp4_entries:
-            if not recipe_glob(glob, match_pattern):
-                continue
-            if k % 4 != 0:
-                findings.append(
-                    Finding(
-                        rule.line,
-                        "tp4-k",
-                        "--check-tp4-k %s:%d: K=%d is not a multiple of 4, so there is no even "
-                        "K // 4 slice to check (plugins that split unevenly cut whole blocks)"
-                        % (glob, k, k),
-                    )
-                )
-                continue
-            if group_value is None:
-                continue
-            expanded, error = _expand_env(group_value, env)
-            if expanded is None:
-                findings.append(
-                    Finding(
-                        rule.line,
-                        "tp4-group",
-                        "group=%s cannot be checked against %s:%d: %s"
-                        % (group_value, glob, k, error),
-                    )
-                )
-                continue
-            try:
-                group = int(expanded, 10)
-            except ValueError:
-                findings.append(
-                    Finding(
-                        rule.line,
-                        "tp4-group",
-                        "group=%s is not a whole number" % group_value,
-                    )
-                )
-                continue
-            per_rank = k // 4
-            if group <= 0 or per_rank % group != 0:
-                findings.append(
-                    Finding(
-                        rule.line,
-                        "tp4-group",
-                        "group=%s does not divide %d // 4 = %d (--check-tp4-k %s:%d); an even "
-                        "four-way K slice would cut a scale group"
-                        % (group_value, k, per_rank, glob, k),
-                    )
-                )
+        check_split(rule, match_pattern, group_value, tp4_entries, 4, "tp4")
+        check_split(rule, match_pattern, group_value, tp2_entries, 2, "tp2")
     return findings
 
 
 def parse_tp4_entry(text: str) -> Tuple[str, int]:
-    """Parse a `--check-tp4-k <glob>:<K>` argument."""
+    """Parse a `--check-tp2-k` / `--check-tp4-k <glob>:<K>` argument."""
     glob, sep, k_text = text.rpartition(":")
     if not sep or not glob:
         raise argparse.ArgumentTypeError("expected <glob>:<K>, got '%s'" % text)
@@ -277,11 +293,24 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         description=(
             "Lint Radiance .recipe files: unsupported brace expansion in patterns, "
             "duplicate key=value options on a rule line, and (opt-in) group= divisibility "
-            "under an even four-way K split."
+            "under an even two-way (TP2) or four-way (TP4) K split."
         )
     )
     parser.add_argument(
         "recipes", nargs="+", metavar="RECIPE", help="path to a Radiance .recipe file"
+    )
+    parser.add_argument(
+        "--check-tp2-k",
+        metavar="GLOB:K",
+        action="append",
+        default=[],
+        type=parse_tp4_entry,
+        help=(
+            "assert that tensors matching GLOB ('*' and '?' only, matched against the rule's "
+            "pattern text) have width K and are split evenly in two along K, then check that "
+            "group=<G> divides K // 2 (and K is a multiple of 2); the active 2x R9700 TP2 check; "
+            "not a rule of the recipe parser; repeatable"
+        ),
     )
     parser.add_argument(
         "--check-tp4-k",
@@ -307,7 +336,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             print("%s: cannot read recipe: %s" % (recipe, error), file=sys.stderr)
             read_error = True
             continue
-        for finding in check_recipe(text, args.check_tp4_k):
+        for finding in check_recipe(text, args.check_tp4_k, tp2_entries=args.check_tp2_k):
             all_findings.append((recipe, finding))
     for recipe, finding in all_findings:
         print(finding.format(recipe))

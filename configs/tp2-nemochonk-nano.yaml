@@ -1,0 +1,64 @@
+# 2 x 32 GiB Radeon AI PRO R9700 (64 GiB VRAM, gfx1201, 210 W); 128+ GiB host RAM.
+# NemoChonk-Nano-95B-A7B-Preview (54.93 GiB TP1/TP2/TP4-safe IQ8R trunk/MTP + group=128
+# gdp_out + int8 head). TP2 preset: expert_tiered with the 36 GiB host pool recommended for
+# 2x R9700 (32-40 GiB), Pixtral tower in RAM, 131K context, 8 sequences, MTP depth 2.
+# KV dtype fp8 is carried from the TP4-verified preset; if startup refuses fp8 on sparse-MQA at
+# TP2, remove `kv-cache-dtype` (BF16) and re-check.
+# Edit `model:` and `draft-vocab:` paths before starting.
+server:
+  host: 127.0.0.1
+  port: 8000
+  kernels: libr4d,spechub,libavx,libgeneric,libref
+memory:
+  gpu-headroom-mib: 128
+  host-mib: 98304
+models:
+  nemochonk-nano:
+    aliases: [mistral-5-nano, nemochonk-nano-95b]
+    model: /models/nemochonk-nano-iq8r-head-tp4.rad
+    preload: true
+    tp: 2
+    tp-wire: exact
+    placement: expert_tiered
+    host-pool-mib: 36864
+    place-shadow-slots: 4
+    place-turnover-floor: 4
+    expert-fast-adapt: true
+    expert-early-promote: true
+    draft-expert-placement: auto
+    weights-disk-tier: false
+    embedding-placement: vram
+    vision-tower-placement: ram
+    kv-cache-dtype: fp8
+    max-model-len: 131072
+    max-num-seqs: 8
+    max-num-batched-tokens: 8192
+    prefill-span: 4
+    prefill-span-first: "on"
+    prefill-span-min: 0
+    prefix-cache-mib: 16384
+    prefix-cache-ttl: 0
+    prefix-resume: nearest
+    num-speculative-tokens: 2
+    draft-hybrid: "off"
+    draft-coupling: "on"
+    draft-verify: traversal
+    draft-depth: adaptive
+    draft-depth-load: "on"
+    draft-depth-load-from: 2
+    weight-prefetch: "off"
+    reasoning-effort: high
+    reasoning-effort-map:
+      medium: high
+      auto: high
+      xhigh: max
+    plugin-options:
+      mistrallarge5:
+        draft-vocab: /models/nemochonk-draft-vocab.txt
+        draft-vocab-rows: 49152
+        expert-split: width
+        shortcut-overlap: "off"
+        weight-prefetch: "off"
+    temp: 1.0
+    top-p: 1.0
+    min-p: 0.005

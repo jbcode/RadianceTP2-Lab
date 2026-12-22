@@ -36,7 +36,7 @@ def load_token() -> str | None:
 
 
 def fetch_json(url: str, token: str | None = None, timeout: int = 20) -> Any:
-    headers = {"User-Agent": "RadianceTP4-Lab-PR-Checker/1.0", "Accept": "application/json"}
+    headers = {"User-Agent": "RadianceTP2-Lab-PR-Checker/1.0", "Accept": "application/json"}
     if token:
         headers["Authorization"] = f"token {token}"
     req = urllib.request.Request(url, headers=headers)

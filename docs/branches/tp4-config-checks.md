@@ -1,5 +1,7 @@
 # tp4-config-checks: two offline config validators
 
+> **Historical 4x R9700 TP4 record.** Presets and benchmark numbers referenced below are legacy 4x artifacts, now archived under `configs/legacy/` and `docs/benchmarks/legacy-tp4/`; they are not the active 2x R9700 TP2 setup.
+
 Branch: `chore/tp4-config-checks` (base `main`, Radiance v2.11.0, commit 127f164)
 
 ## Goal

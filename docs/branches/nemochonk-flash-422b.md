@@ -1,5 +1,7 @@
 # NemoChonk Flash 422B (Stage 1A)
 
+> **Historical 4x R9700 TP4 record.** Presets and benchmark numbers referenced below are legacy 4x artifacts, now archived under `configs/legacy/` and `docs/benchmarks/legacy-tp4/`; they are not the active 2x R9700 TP2 setup.
+
 ## Goal
 
 Port Stage 1A of the NemoChonk Flash 422B architecture, quantization, draft-vocabulary and sidecar int8 draft-head support from read-only remote `rnc-gh/main` (`ce35f236`) onto Radiance `v2.11.0` (ABI 52), keeping every `v2.11.0` feature and ABI signature intact. Stage 1B TP4 superopts and YAML configs are out of scope.

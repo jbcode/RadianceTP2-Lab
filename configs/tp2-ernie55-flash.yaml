@@ -1,0 +1,50 @@
+# 2 x 32 GiB Radeon AI PRO R9700 (64 GiB VRAM, gfx1201, 210 W); 128+ GiB host RAM.
+# ERNIE-5.5-Flash-Preview (`ernie55-u21.rad`, 121.4 GiB: IQ8R trunk + IQR-V4 experts + DSpark block-7 drafter).
+# 2x R9700 TP2 preset: expert_tiered with an 80 GiB host pool; the 200K/8-sequence TP4 geometry
+# is reduced to 131K/8 sequences. Per-card KV demand is ~1.31x the TP4 geometry, while the larger
+# 80 GiB host pool frees ~10 GiB VRAM/card for KV relative to the TP4 36 GiB pool. Stock DSpark
+# drafting (PR #1236 not ported).
+# Edit `model:` and `override-chat-template:` paths before starting.
+server:
+  host: 127.0.0.1
+  port: 11437
+  kernels: libr4d,spechub,libavx,libgeneric,libref
+memory:
+  gpu-headroom-mib: 64
+  host-mib: 98304
+models:
+  ernie55-u21:
+    aliases: [ernie-5.5-flash, ernie55-flash]
+    model: /models/ernie55-u21/ernie55-u21.rad
+    preload: true
+    tp: 2
+    tp-wire: exact
+    tp-wire-min-kb: 16
+    placement: expert_tiered
+    host-pool-mib: 81920
+    place-shadow-slots: 4
+    place-turnover-floor: 4
+    expert-fast-adapt: true
+    expert-early-promote: true
+    draft-expert-placement: auto
+    embedding-placement: ram
+    weights-disk-tier: false
+    max-model-len: 131072
+    max-num-seqs: 8
+    max-num-batched-tokens: 8192
+    checkpoint-interval: 2048
+    prefill-span: 4
+    prefill-span-min: 0
+    prefill-span-first: "on"
+    busy-prefill-chunk: 1088
+    prefill-span-pass: step
+    kv-cache-dtype: bf16
+    prefix-cache-mib: 0
+    prefix-cache-ttl: 0
+    override-chat-template: /models/ernie55-u21/ernie55-chat-template.jinja
+    num-speculative-tokens: 7
+    draft-hybrid: "off"
+    deterministic: false
+    temp: 1.0
+    top-p: 0.95
+    top-k: 64

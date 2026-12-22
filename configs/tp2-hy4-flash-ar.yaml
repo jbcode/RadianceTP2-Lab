@@ -1,0 +1,50 @@
+# 2 x 32 GiB Radeon AI PRO R9700 (64 GiB VRAM, gfx1201, 210 W); 256 GiB host RAM.
+# Tencent Hy4-Flash (220B MoE, 141 GiB IQR-V4 container) with CAST v3 auto-router (`hy4:auto`).
+# 2x R9700 TP2 preset: expert_tiered with a 88 GiB host pool; the 131K/16-sequence TP4
+# geometry becomes 131K/8 sequences. The Engram table is read from the container (`disk`) to
+# leave host RAM for the routed expert pool. Requires the `glm` kernel plugin.
+# Edit `model:` and `control-vector-file:` paths before starting.
+server:
+  host: 127.0.0.1
+  port: 11437
+  kernels: glm,libr4d,spechub,libavx,libgeneric,libref
+memory:
+  gpu-memory-mib: 31232
+  host-mib: 196608
+models:
+  hy4:
+    preload: true
+    model: /models/hy4-flash-iqr-v4-np.rad
+    tp: 2
+    tp-wire: exact
+    placement: expert_tiered
+    host-pool-mib: 90112
+    place-shadow-slots: 4
+    place-turnover-floor: 4
+    expert-fast-adapt: true
+    expert-early-promote: true
+    draft-expert-placement: auto
+    weights-disk-tier: false
+    embedding-placement: ram
+    vision-tower-placement: ram
+    weight-prefetch: "off"
+    max-model-len: 131072
+    max-num-seqs: 8
+    kv-cache-dtype: i8
+    prefix-cache-mib: 16384
+    prefix-cache-ttl: 0
+    num-speculative-tokens: 5
+    draft-window: fixed
+    draft-coupling: "on"
+    draft-depth: adaptive
+    draft-depth-load: "on"
+    draft-depth-load-from: 2
+    draft-verify: traversal
+    draft-suffix: "on"
+    max-num-batched-tokens: 4096
+    prefill-span: 2
+    prefix-resume: nearest
+    ngram-placement: disk
+    control-vector: "on"
+    control-vector-file: /models/hyv4flash-control-vector.gguf
+    control-vector-variant: auto

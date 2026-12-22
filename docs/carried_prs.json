@@ -148,16 +148,16 @@
   ],
   "lab_only_stacks": [
     {
-      "name": "DeepSeek V4.1 V2 TP4 Stack (Waves 4-7C)",
-      "summary": "u1_pack10, fused ar_mhc_pcn_hq_tail, swiglu_clamped_had_quant_i8g, pitched-Y gemm_i8a8, 16 MiB weight prefetch, CHAIN_MAX_ROWS=64, lock-free EMA depth cut, 3+ width 0-spill pinning, RADIANCE_ENGRAM_ODIRECT=1, and opt-in RADIANCE_DS41_EFFORT_TIERS=1"
+      "name": "DeepSeek V4.1 V2 Stack (Waves 4-7C, 4x-tuned kernels retained)",
+      "summary": "u1_pack10, fused ar_mhc_pcn_hq_tail, swiglu_clamped_had_quant_i8g, pitched-Y gemm_i8a8, 16 MiB weight prefetch, CHAIN_MAX_ROWS=64, lock-free EMA depth cut, 3+ width 0-spill pinning, RADIANCE_ENGRAM_ODIRECT=1, and opt-in RADIANCE_DS41_EFFORT_TIERS=1; 2x TP2 presets derived in tools/ds41_presets.py"
     },
     {
-      "name": "NemoChonk TP4 Super-Optimizations",
+      "name": "NemoChonk Super-Optimizations (4-rank kernels retained; 2-rank kernels kept)",
       "summary": "Fused wres_write_read_rmsnorm_had_quant_i8g (toggleable via RADIANCE_ML5_WRN_FUSE=0|1) and Wave 1C group=128 ar_rmsnorm_had_quant_i8g_4rank"
     },
     {
       "name": "Lab Plugins, Configs & Benchmark Dashboard",
-      "summary": "20-cell DeepSeek & 8-model TP4 verified configs, tools/ds41_presets.py, plugin/glm (Hy4), out-of-tree OpenCast v2 ABI 52 build support, YAML/radisa CI checks, live Codeberg PR tracker, and interactive BetterBench dashboard"
+      "summary": "8 active non-DeepSeek 2x R9700 TP2 presets plus a 5-cell DeepSeek matrix (13 active tp2-*.yaml files total), TP2-only tools/ds41_presets.py, archived legacy 4x configs/ledger, plugin/glm (Hy4), out-of-tree OpenCast v2 ABI 52 build support, YAML/radisa CI checks, live Codeberg PR tracker, and a 2x BetterBench ledger/dashboard"
     }
   ]
 }

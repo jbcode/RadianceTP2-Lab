@@ -1,17 +1,17 @@
 # The Pearce Model Optimization Runbook
 
-End-to-end playbook for onboarding, quantizing, accelerating, verifying, and releasing frontier open-weight models on **4× AMD Radeon AI PRO R9700 (128 GiB VRAM, `gfx1201`, ROCm 7.2, 210 W / -70 mV, 256 GiB host RAM)** with Radiance.
+End-to-end playbook for onboarding, quantizing, accelerating, verifying, and releasing frontier open-weight models on **2× AMD Radeon AI PRO R9700 (64 GiB VRAM, `gfx1201`, ROCm 7.2, 210 W / -70 mV, 256 GiB host RAM baseline)** with Radiance at TP2.
 
-> Status: Working draft compiled Dec 21, 2026 while Mistral 5 Flash 422B Phase 2.3 converts. Will be finalized after Mistral Phases 2.3–5 and the post-Mistral production fleet sweep finish.
+> Status: Working draft compiled Dec 21, 2026 on the former 4x rig while Mistral 5 Flash 422B Phase 2.3 converts, adapted Dec 22, 2026 to the 2x R9700 TP2 lab. Will be finalized after Mistral Phases 2.3–5 and the post-Mistral production fleet sweep finish on 2x R9700.
 
 ---
 
 ## 1. Hardware & Safety Guardrails (Never Skip)
-- **GPU clocks & power:** Lock **210 W / -70 mV** and stock **1258/1259 MHz** MCLK on all 4 cards.
-- **All-reduce wire:** Keep **`tp-wire: exact`** on TP4 (`--tp-wire wht6` uses lossy tiered-int8 and disables exact-only fused `ar_pcn_a` / `ar_pcn_f` / `split_index` kernels).
+- **GPU clocks & power:** Lock **210 W / -70 mV** and stock **1258/1259 MHz** MCLK on both cards.
+- **All-reduce wire:** Keep **`tp-wire: exact`** on TP2 (`--tp-wire wht6` uses lossy tiered-int8 and disables exact-only fused `ar_pcn_a` / `ar_pcn_f` / `split_index` kernels).
 - **Build host:** Compile C++/HIP only on `aibuild` (`root@192.168.50.207`). Sync from macOS with `COPYFILE_DISABLE=1 tar --no-xattrs` (`--unlink-first` when writing into hardlinked build trees).
 - **VRAM hygiene:** Always drain VRAM below `2 GB` per card between model swaps.
-- **Release safety:** Never push `.github/workflows/*.yml`, never print secrets/tokens, and **never flip a new Hugging Face repo public** without explicit operator approval. Keep `control_vector_ok` local to `RadianceTP4-Lab`.
+- **Release safety:** Never push `.github/workflows/*.yml`, never print secrets/tokens, and **never flip a new Hugging Face repo public** without explicit operator approval. Keep `control_vector_ok` local to `RadianceTP2-Lab`.
 
 ## 2. Phase 0 — Upstream Recon & Baseline
 1. Check upstream Radiance release, ABI version, and open PRs (`python3 scripts/sync_upstream_prs.py --write`).
@@ -36,7 +36,7 @@ End-to-end playbook for onboarding, quantizing, accelerating, verifying, and rel
 
 ## 5. Phase 3 — Runtime & Kernel Optimization
 - Measure **before** writing HIP kernels (example: static `diag(H)` zero-block permutation on pruned Mistral showed only `0.17%` `w128` skip — saved us from writing dead code!).
-- Shared TP4 engine wins: `kR4dChainMaxRows`, `u1_pack10`, fused `ar_mhc_pcn_hq_tail`, `swiglu_clamped_had_quant_i8g`, pitched-Y `gemm_i8a8`, 16 MiB weight prefetch, `draft-hybrid: "off"` when using local `--draft-confidence`, and `RADIANCE_ENGRAM_ODIRECT=1` / OS page-cache tuning on RAM-constrained hosts.
+- Shared engine wins retained in the 2x lab: `kR4dChainMaxRows`, `u1_pack10`, fused `ar_mhc_pcn_hq_tail`, `swiglu_clamped_had_quant_i8g`, pitched-Y `gemm_i8a8`, 16 MiB weight prefetch, `draft-hybrid: "off"` when using local `--draft-confidence`, and `RADIANCE_ENGRAM_ODIRECT=1` / OS page-cache tuning on RAM-constrained hosts. The four-rank kernels stay in tree for upstream/TP4; the 2x TP2 presets select the two-rank paths where available.
 - Test every kernel change with bit-exact parity tests, thermal-matched A/B, and a **Gemini Neon (High)** diff audit before merging.
 
 ## 6. Phase 4 — Speculative Decoding (Alignment + DFlash2)
@@ -49,9 +49,9 @@ End-to-end playbook for onboarding, quantizing, accelerating, verifying, and rel
 
 ## 7. Phase 5 — Verification, Docs, HF Release & Upstream PRs
 1. Full host unit suite (`ctest -L unit -LE gpu`) passing 100%.
-2. `--passes 20` BetterBench `26.12.2.2` on TP4 (and TP2 `128 GiB` if shipping a community preset).
+2. `--passes 20` BetterBench `26.12.2.2` on **2x R9700 TP2** (the 128 GiB verified preset is `tp2-ds41-128gib`; for 2x TP2 measurements keep them in the 2x ledger, never relabel archived 4x runs).
 3. Rendered visual sanity checks (GIFs for animated SVGs — Discord renders `.svg` as code!).
-4. Generate TP1–TP4 presets (`tools/ds41_presets.py` pattern), ingest JSONs via `scripts/record_benchmark.py`, update `README.md`, `TP4-LAB.md`, `docs/benchmarks/history.json`, `docs/benchmarks/summary.svg`, and sync the live Codeberg PR table.
+4. Generate the 5-cell TP2 DeepSeek matrix (`tools/ds41_presets.py`, 64–256 GiB host RAM), ingest verified 2x JSONs via `scripts/record_benchmark.py`, update `README.md`, `TP2-LAB.md`, `configs/README.md`, `docs/benchmarks/history.json`, `docs/benchmarks/summary.svg`, and sync the live Codeberg PR table. Keep `configs/tp2-*.yaml` as the active presets and `configs/legacy/` untouched.
 5. Push clean, isolated upstream PRs to `StillDeadcode/radiance` (and Gostar where relevant).
 6. Upload to a **PRIVATE** Hugging Face repo first; flip public **only** after operator approval.
-7. Merge to `origin` (Gitea PR) and push `main` to `github` (`Pearcenator/RadianceTP4-Lab`). Verify `HEAD == origin/main == github/main`.
+7. Commit on `main` and push `origin` (`github.com:jbcode/RadianceTP2-Lab.git`). Verify `HEAD == origin/main`; the former `Pearcenator/RadianceTP4-Lab` remains the archived 4x parent fork.

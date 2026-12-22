@@ -1,5 +1,7 @@
 # Stage 2B DS41 placement, scheduler and Wave A changes are ready for review in PR #7
 
+> **Historical 4x R9700 TP4 record.** Presets and benchmark numbers referenced below are legacy 4x artifacts, now archived under `configs/legacy/` and `docs/benchmarks/legacy-tp4/`; they are not the active 2x R9700 TP2 setup.
+
 Branch: feat/ds41-place-sched-wave
 
 PR #7.
@@ -7,7 +9,7 @@ PR #7.
 ## What changed for you
 
 - PR #7 brings the non-absorbed DeepSeek-V4.1 placement, scheduler, VRAM-budget and Wave A optimizations onto Radiance v2.11.0 (ABI 52), including shadow slots, fast expert adaptation, early tiering and the scheduler/engine/config side of `--draft-confidence`.
-- Five TP4 presets are generated under `configs/tp4-ds41-*.yaml` with corrected comments: performance figures are marked as upstream `ds41-gh` measurements rather than local Stage 2B results, and the Stage 2A layer-20 prefill skip is clearly marked as not implemented in this tree.
+- Five TP4 presets are generated under `configs/legacy/tp4-ds41-*.yaml` with corrected comments: performance figures are marked as upstream `ds41-gh` measurements rather than local Stage 2B results, and the Stage 2A layer-20 prefill skip is clearly marked as not implemented in this tree.
 - The PR #7 review follow-up changes comments and documentation only; every preset keeps the same config keys and values as the first branch commit `0fd84c04`.
 
 ## What you need to do
@@ -34,4 +36,4 @@ PR #7.
 - [PR #7](http://192.168.50.196:3001/pearce/radiance-tp4-lab/pulls/7)
 - [Branch record](docs/branches/ds41-place-sched-wave.md)
 - [Preset generator](tools/ds41_presets.py)
-- [TP4 presets](configs/tp4-ds41-256gib.yaml)
+- [TP4 presets](../../configs/legacy/tp4-ds41-256gib.yaml)

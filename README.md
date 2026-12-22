@@ -1,33 +1,37 @@
-# RadianceTP4-Lab (Unofficial 4x R9700 TP4 Lab)
+# RadianceTP2-Lab (Unofficial 2x R9700 TP2 Lab)
 
-> **Personal lab fork** of [StillDeadcode/radiance](https://codeberg.org/StillDeadcode/radiance) — **not** an official Radiance repository.
+> **Personal lab fork** of [StillDeadcode/radiance](https://codeberg.org/StillDeadcode/radiance) — **not** an official Radiance repository. Adapted from the former `Pearcenator/RadianceTP4-Lab` 4x TP4 fork for a **2x AMD Radeon AI PRO R9700 (64 GiB VRAM, `gfx1201`, RDNA4, ROCm 7.2, 210 W / -70 mV, 256 GiB host RAM baseline)** setup.
 >
-> Everything here is tuned and verified on a **4x AMD Radeon AI PRO R9700 (128 GiB VRAM, `gfx1201`, ROCm 7.2, 210 W / -70 mV, 256 GiB host RAM)** setup. The goal of this repo is to test TP4 optimizations, publish reproducible configs for anyone running a similar 4x R9700 box, rebase onto each new upstream Radiance release, and upstream clean fixes back into main Radiance. Currently based on **Radiance v2.12.0** (`45bdf760`, **ABI 52**).
+> Everything here targets **2 x 32 GiB R9700 = 64 GiB total VRAM at TP2** (with a 256 GiB host for the largest tiered models; 128 GiB presets are marked where they fit). Verified status is marked per preset below: only two presets have verified 2x-card measurements so far. The goal of this repo is to test TP2 optimizations, publish reproducible configs for anyone running a similar 2x R9700 box, rebase onto each new upstream Radiance release, and upstream clean fixes back into main Radiance. Currently based on **Radiance v2.12.0** (`45bdf760`, **ABI 52**).
 
-## Active Production Models & Verified Configs
+## Active 2x R9700 Configs & Benchmark Status
 
-[![RadianceTP4-Lab Production Model Decode and Prefill Benchmarks](docs/benchmarks/summary.svg)](https://pearcenator.github.io/RadianceTP4-Lab/)
+[![RadianceTP2-Lab Verified 2x TP2 Benchmarks](docs/benchmarks/summary.svg)](docs/index.html)
 
-**[Open Interactive Benchmark Dashboard (filter by model, decode/prefill curves, and history over time)](https://pearcenator.github.io/RadianceTP4-Lab/)** · Raw ledger: [`docs/benchmarks/history.json`](docs/benchmarks/history.json)
+**[Open the 2x Benchmark Dashboard source (`docs/index.html`)](docs/index.html)** — serve locally with `python3 -m http.server -d docs`, or publish via GitHub Pages; it reads the 2x ledger [`docs/benchmarks/history.json`](docs/benchmarks/history.json). The archive under [`docs/benchmarks/legacy-tp4/`](docs/benchmarks/legacy-tp4/) holds the former 4x TP4 ledger, chart, and notes for all 636 historical runs (mostly 4x TP4, including the carried-forward TP2 Hemmingway baseline and one earlier TP2 archive-only entry), and the old 4x page remains viewable at [pearcenator.github.io/RadianceTP4-Lab](https://pearcenator.github.io/RadianceTP4-Lab/).
 
-Measured on this single unified **v2.12.0 + TP4-Lab** build (`BetterBench v26.12.2.2`, `--decode --passes 5 --warmup 2 --seed 42` plus `--prefill` 2K–64K sweep, 210 W / -70 mV per card, stock `1258 MHz` MCLK; Hemmingway 1.5 retained from `v2.11.0`):
+**2x benchmark provenance:** no new 2x benchmarks were run for this conversion. The 2x ledger holds only genuinely verified 2x-card runs: Hemmingway 1.5 (TP2 all_vram, v2.11.0) and DeepSeek V4.1 Flash TP2 + 128 GiB host RAM. The other seven model presets and the four derived DeepSeek cells are sized from the TP4-verified geometry for 64 GiB VRAM and are marked **pending** until measured on a 2x R9700 rig. Legacy 4x numbers are shown separately and are **not** 2x measurements.
 
-| Model | Role / Quant | Container / Weights | Weighted Decode | Prefill 16K | Code / Reasoning | TTFT p50 | Notes / Required Env | TP4 Config |
-| --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- |
-| **Qwen 4 35B OpenCast** *(default live)* | 35B-A3B MoE (`IQ6R` + MTP-11 + OpenCast v5.8b) | Local IQ6R + `.ocast` v2 (or [StillDeadcode IQ8R-RTN](https://huggingface.co/StillDeadcode/qwen4-35b-a3b-iq8r-rtn)) | **438.4 tok/s** | **10,466 tok/s** | 446.9 / 389.7 | 30 ms | `OPENCAST_BUNDLE=...` + `RADIANCE_HC_QUANT_E4M3=1`, ABI 52 Release `opencast.so` | [`configs/tp4-qwen4-35b-opencast.yaml`](configs/tp4-qwen4-35b-opencast.yaml) |
-| **Mistral Nano 95B** | 95B-A7B latent MoE (`IQ8R`, `all_vram`, MTP-4) | [StillDeadcode/mistral-5-nano-iq8r-rtn](https://huggingface.co/StillDeadcode/mistral-5-nano-iq8r-rtn) or [Pearcenator TP4 RAD](https://huggingface.co/Pearcenator/NemoChonk-Nano-95B-IQ8R-Head-TP4-RAD) | **321.9 tok/s** | **13,457 tok/s** | 324.7 / 288.0 | 36 ms | Requires [PR #1596](https://codeberg.org/StillDeadcode/radiance/pulls/1596) (`dsp8_s2` `--draft-vocab` fix); **8.8 ms** p99 | [`configs/tp4-nemochonk-nano-allvram.yaml`](configs/tp4-nemochonk-nano-allvram.yaml) |
-| **Qwen 3.8 Flash Next** | MoE (`IQR-V4`, 114 GiB, `all_vram`, i8 KV) | [StillDeadcode/qwen3.8-next-flash-iqr-v4](https://huggingface.co/StillDeadcode/qwen3.8-next-flash-iqr-v4) | **321.4 tok/s** | **8,461 tok/s** | 339.6 / 268.2 | 50 ms | `RADIANCE_HC_QUANT_E4M3=1` (**+2.5%** decode vs v2.11.0, code +16.3%) | [`configs/tp4-qwen38-flash-next.yaml`](configs/tp4-qwen38-flash-next.yaml) |
-| **Muse Glimmer 1.5 30B** | 30B multimodal (`IQ8R`, `all_vram`, DFlash2-7, i8 KV) | [Danielkgr/Muse-Glimmer-1.5-30B-IQ8R-Radiance](https://huggingface.co/Danielkgr/Muse-Glimmer-1.5-30B-IQ8R-Radiance) | **225.1 tok/s** | **5,454 tok/s** | 202.0 / 240.6 | 83 ms | DFlash2 depth 7 (**+2.1%** prefill vs v2.11.0; investigating v2.12.0 decode dip) | [`configs/tp4-muse-glimmer-1.5.yaml`](configs/tp4-muse-glimmer-1.5.yaml) |
-| **Hy4 Flash Auto Router** | 220B MoE (`IQR-V4`, 141 GiB, CAST v3 `hy4:auto`) | Local `hy4-flash-iqr-v4-np.rad` + CAST v3 GGUF | **201.0 tok/s** | **5,256 tok/s** | 205.0 / 185.3 | 51 ms | Requires `glm` kernel plugin in `server.kernels` (**+3.7%** decode vs v2.11.0) | [`configs/tp4-hy4-flash-ar.yaml`](configs/tp4-hy4-flash-ar.yaml) |
-| **ERNIE 5.5 Flash Preview** | MoE (`IQ8R` + `IQR-V4`, 121 GiB, DSpark-7) | Local `ernie55-u21.rad` (or [gostar77 IQ8R + DSpark](https://huggingface.co/gostar77/ernie-5.5-flash-iq8r-dspark-radiance)) | **144.3 tok/s** | **2,213 tok/s** | 161.5 / 112.6 | 78 ms | Stock v2.12.0 DSpark + template path fix (**+4.4%** 16K prefill vs v2.11.0) | [`configs/tp4-ernie55-flash.yaml`](configs/tp4-ernie55-flash.yaml) |
-| **Mistral Flash 422B** | 422B-A24B latent MoE (`IQ3R`, 3.52 bpw, 178 GiB, MTP-3) | [Pearcenator/NemoChonk-Flash-422B-IQ3R-RAD](https://huggingface.co/Pearcenator/NemoChonk-Flash-422B-IQ3R-RAD) | **134.0 tok/s** | **2,929 tok/s** | 132.3 / 130.2 | 124 ms | `WRN_FUSE=1` beats `#1592` (`WRN_FUSE=0`, 121.7 t/s) by **+10.1%**; **+3.6%** 16K prefill | [`configs/tp4-nemochonk-flash-256gib.yaml`](configs/tp4-nemochonk-flash-256gib.yaml) |
-| **Hemmingway 1.5** *(v2.11.0)* | 27B fine-tune (`IQ4R-S`, 14 GiB, TP2 `all_vram`) | [gostar77/hemmingway-1.5-iq4r-s-tool-tail-mtp-gptq](https://huggingface.co/gostar77/hemmingway-1.5-iq4r-s-tool-tail-mtp-gptq) | **133.1 tok/s** | **3,870 tok/s** | 127.4 / 110.6 | 87 ms | TP2 `all_vram` with adaptive MTP-5 (retained from v2.11.0 baseline) | [`configs/tp4-hemmingway-1.5.yaml`](configs/tp4-hemmingway-1.5.yaml) |
-| **DeepSeek V4.1 Flash 1214 V2** | MoE + MLA + RAM Engram + MXFP4 DSpark (`1.83 bpw` IQR-V4, 236.1 GiB) | [Pearcenator/DeepSeek-V4.1-Flash-1214-IQR-V4-1.83bpw-RAD](https://huggingface.co/Pearcenator/DeepSeek-V4.1-Flash-1214-IQR-V4-1.83bpw-RAD) | **126.1 tok/s** | **6,010 tok/s** | 132.6 / 106.5 | 96 ms | **6,437 t/s** 64K prefill; `draft-hybrid: "off"` + `ar_mhc_pcn` `M<=96` fix; **pull latest `main`** for `reasoning_effort` (`max`/`xhigh`/int `1..100`) fixes | [`configs/tp4-ds41-256gib.yaml`](configs/tp4-ds41-256gib.yaml) / [21-preset matrix](configs/tp2-ds41-128gib.yaml) |
+| Model | Role / Quant · 2x placement | Active 2x Config | Verified 2x TP2 Result | Legacy 4x Reference | Notes / Required Env |
+| --- | --- | --- | --- | --- | --- |
+| **Qwen 4 35B OpenCast** *(default live)* | 35B-A3B MoE (`IQ6R` + MTP-11 + OpenCast v5.8b) · `all_vram`, PLE in RAM, 128+ GiB host | [`configs/tp2-qwen4-35b-opencast.yaml`](configs/tp2-qwen4-35b-opencast.yaml) | Pending 2x re-benchmark | 438.4 tok/s · 10,466 tok/s 16K | `OPENCAST_BUNDLE=...` + `RADIANCE_HC_QUANT_E4M3=1`, ABI 52 Release `opencast.so` |
+| **Mistral Nano 95B** | 95B-A7B latent MoE (`IQ8R`, MTP-4) · `expert_tiered`, 36 GiB pool, 128+ GiB host | [`configs/tp2-nemochonk-nano.yaml`](configs/tp2-nemochonk-nano.yaml) | Pending 2x re-benchmark | 321.9 tok/s · 13,457 tok/s 16K | Requires [PR #1596](https://codeberg.org/StillDeadcode/radiance/pulls/1596) (`dsp8_s2` `--draft-vocab` fix); 8.8 ms p99 was 4x; TP1/TP2/TP4-safe IQ8R-head container; MTP depth 2 at TP2 |
+| **Qwen 3.8 Flash Next** | MoE (`IQR-V4`, 114 GiB, i8 KV) · `expert_tiered`, 24 GiB pool, 128+ GiB host | [`configs/tp2-qwen38-flash-next.yaml`](configs/tp2-qwen38-flash-next.yaml) | Pending 2x re-benchmark | 321.4 tok/s · 8,461 tok/s 16K | `RADIANCE_HC_QUANT_E4M3=1`; 47.7 GiB n-gram table stays on the container/disk tier at TP2; 131K/8 seqs |
+| **Muse Glimmer 1.5 30B** | 30B multimodal (`IQ8R`, DFlash2-7, i8 KV) · `all_vram`, 128+ GiB host | [`configs/tp2-muse-glimmer-1.5.yaml`](configs/tp2-muse-glimmer-1.5.yaml) | Pending 2x re-benchmark | 225.1 tok/s · 5,454 tok/s 16K | DFlash2 depth 7; 34.04 GiB fits 2x 32 GiB; 131K/8 seqs TP2 geometry |
+| **Hy4 Flash Auto Router** | 220B MoE (`IQR-V4`, 141 GiB, CAST v3 `hy4:auto`) · `expert_tiered`, 88 GiB pool, 256 GiB host | [`configs/tp2-hy4-flash-ar.yaml`](configs/tp2-hy4-flash-ar.yaml) | Pending 2x re-benchmark | 201.0 tok/s · 5,256 tok/s 16K | Requires `glm` kernel plugin in `server.kernels`; Engram table read from container (`disk`) at TP2; 131K/8 seqs |
+| **ERNIE 5.5 Flash Preview** | MoE (`IQ8R` + `IQR-V4`, 121 GiB, DSpark-7) · `expert_tiered`, 80 GiB pool, 128+ GiB host | [`configs/tp2-ernie55-flash.yaml`](configs/tp2-ernie55-flash.yaml) | Pending 2x re-benchmark | 144.3 tok/s · 2,213 tok/s 16K | Stock v2.12.0 DSpark + template path fix; 131K/8 seqs |
+| **Mistral Flash 422B** | 422B-A24B latent MoE (`IQ3R`, 3.52 bpw, 176.27 GiB, MTP-3) · `expert_tiered`, 124 GiB pool, 256 GiB host | [`configs/tp2-nemochonk-flash-256gib.yaml`](configs/tp2-nemochonk-flash-256gib.yaml) | Pending 2x re-benchmark | 134.0 tok/s · 2,929 tok/s 16K | `WRN_FUSE=1` beat `#1592` by +10.1% in the 4x A/B; TP2 uses MTP depth 2 and 131K/8 seqs; 256 GiB host required |
+| **Hemmingway 1.5** *(v2.11.0)* | 27B fine-tune (`IQ4R-S`, 14 GiB) · `all_vram`, 128+ GiB host | [`configs/tp2-hemmingway-1.5.yaml`](configs/tp2-hemmingway-1.5.yaml) | **133.1 tok/s** · **3,870 tok/s** 16K (TP2, v2.11.0 + Wave 1) | TP2 baseline, carried (not a 4x measurement) | Adaptive MTP-5; 262K/8 seqs; verified 2x-card run |
+| **DeepSeek V4.1 Flash 1214 V2** | MoE + MLA + RAM Engram + MXFP4 DSpark (`1.83 bpw` IQR-V4, 236.1 GiB) · `expert_tiered`, 128/256 GiB host | [`configs/tp2-ds41-128gib.yaml`](configs/tp2-ds41-128gib.yaml) (verified) / [`configs/tp2-ds41-256gib.yaml`](configs/tp2-ds41-256gib.yaml) | **58.3 tok/s** · **3,040 tok/s** 16K · 64.6 tok/s @ c=2 (TP2 + 128 GiB, `host-mib: 100352`) | 126.1 tok/s · 6,010 tok/s 16K (4x TP4, 256 GiB) | 128 GiB verified, 256 GiB derived; `draft-hybrid: "off"` + `ar_mhc_pcn` `M<=96` fix; pull latest `main` for `reasoning_effort` (`max`/`xhigh`/int `1..100`) fixes; 5-cell TP2 matrix under `configs/tp2-ds41-*.yaml`; model path retains `tp4-phaseb` container name |
+
+The 2x DeepSeek TP2 entry is an aggregate summary from the [DS41 V2 Wave 7C merge record](docs/merges/2026-12-21-ds41-v2-phase-b-wave7c.md); its raw BetterBench JSON was not archived, so only the published fields are in the ledger, and c=2 64.6 tok/s is recorded in the summary notes rather than as a structured field. The DeepSeek V2 Phase B container filename retains `tp4-phaseb` for history; that same container is the one used by the verified TP2 + 128 GiB run, and the TP2 presets keep the path. Full 2x config inventory, placement arithmetic, and provenance notes are in [`TP2-LAB.md`](TP2-LAB.md), [`configs/README.md`](configs/README.md), and [`docs/NEMOCHONK.md`](docs/NEMOCHONK.md). Legacy 4x presets are archived under [`configs/legacy/`](configs/legacy/) and are not part of the active 2x setup.
 
 <!-- UPSTREAM-PRS:START -->
 ## Upstream PRs Carried Here (Not Yet in Base Radiance)
 
 Base upstream release: **[Radiance `v2.12.0`](https://codeberg.org/StillDeadcode/radiance/src/tag/v2.12.0)** (`45bdf760`, ABI `52`). Carrying **20** upstream PRs (20 open).
+
+> **New upstream Radiance tag detected:** [`v2.12.1`](https://codeberg.org/StillDeadcode/radiance/src/tag/v2.12.1) (this branch is currently based on `v2.12.0`).
 
 | Upstream PR | Author | Area | What It Adds | Live Upstream Status |
 | --- | --- | --- | --- | --- |
@@ -53,11 +57,11 @@ Base upstream release: **[Radiance `v2.12.0`](https://codeberg.org/StillDeadcode
 | [#1577](https://codeberg.org/StillDeadcode/radiance/pulls/1577) | mabe9000 | HIP / Kernel Safety | Make HIP kernel argument struct padding explicit | Open upstream |
 
 **Lab-only stacks not yet PR'd upstream:**
-- **DeepSeek V4.1 V2 TP4 Stack (Waves 4-7C):** u1_pack10, fused ar_mhc_pcn_hq_tail, swiglu_clamped_had_quant_i8g, pitched-Y gemm_i8a8, 16 MiB weight prefetch, CHAIN_MAX_ROWS=64, lock-free EMA depth cut, 3+ width 0-spill pinning, RADIANCE_ENGRAM_ODIRECT=1, and opt-in RADIANCE_DS41_EFFORT_TIERS=1
-- **NemoChonk TP4 Super-Optimizations:** Fused wres_write_read_rmsnorm_had_quant_i8g (toggleable via RADIANCE_ML5_WRN_FUSE=0|1) and Wave 1C group=128 ar_rmsnorm_had_quant_i8g_4rank
-- **Lab Plugins, Configs & Benchmark Dashboard:** 20-cell DeepSeek & 8-model TP4 verified configs, tools/ds41_presets.py, plugin/glm (Hy4), out-of-tree OpenCast v2 ABI 52 build support, YAML/radisa CI checks, live Codeberg PR tracker, and interactive BetterBench dashboard
+- **DeepSeek V4.1 V2 Stack (Waves 4-7C, 4x-tuned kernels retained):** u1_pack10, fused ar_mhc_pcn_hq_tail, swiglu_clamped_had_quant_i8g, pitched-Y gemm_i8a8, 16 MiB weight prefetch, CHAIN_MAX_ROWS=64, lock-free EMA depth cut, 3+ width 0-spill pinning, RADIANCE_ENGRAM_ODIRECT=1, and opt-in RADIANCE_DS41_EFFORT_TIERS=1; 2x TP2 presets derived in tools/ds41_presets.py
+- **NemoChonk Super-Optimizations (4-rank kernels retained; 2-rank kernels kept):** Fused wres_write_read_rmsnorm_had_quant_i8g (toggleable via RADIANCE_ML5_WRN_FUSE=0|1) and Wave 1C group=128 ar_rmsnorm_had_quant_i8g_4rank
+- **Lab Plugins, Configs & Benchmark Dashboard:** 8 active non-DeepSeek 2x R9700 TP2 presets plus a 5-cell DeepSeek matrix (13 active tp2-*.yaml files total), TP2-only tools/ds41_presets.py, archived legacy 4x configs/ledger, plugin/glm (Hy4), out-of-tree OpenCast v2 ABI 52 build support, YAML/radisa CI checks, live Codeberg PR tracker, and a 2x BetterBench ledger/dashboard
 
-_Auto-checked against Codeberg on Dec 21, 2026 at 4:51 PM CST via [`scripts/sync_upstream_prs.py`](scripts/sync_upstream_prs.py) (manifest: [`docs/carried_prs.json`](docs/carried_prs.json))._
+_Auto-checked against Codeberg on Dec 22, 2026 at 1:31 PM CST via [`scripts/sync_upstream_prs.py`](scripts/sync_upstream_prs.py) (manifest: [`docs/carried_prs.json`](docs/carried_prs.json))._
 <!-- UPSTREAM-PRS:END -->
 
 ## Recent Fix Release (`reasoning_effort` & `block-fp8` Refusal)
@@ -66,7 +70,7 @@ Pull the latest `main` commit if you run DeepSeek V4.1 Flash (or any multi-model
 - Fixed 7 `reasoning_effort` server bugs where `max`, `xhigh`, YAML defaults, or `/v1/responses` and `/tokenize` requests could silently drop to `high` (`75`), mishandle integer `1..100` efforts, let `null`/`""` kwargs mask defaults, or apply DeepSeek numeric tiers to non-DeepSeek models.
 - Added a clean `"block fp8"` startup refusal for retired `fp8_e4m3*e8m0[32x32]` containers instead of falling through to a confusing BF16 widening error.
 
-## Quick Build & Serve (4x R9700, `gfx1201`)
+## Quick Build & Serve (2x R9700, `gfx1201`)
 
 ```sh
 cmake -S . -B build -G Ninja \
@@ -75,11 +79,19 @@ cmake -S . -B build -G Ninja \
   -DRAD_GPU_TARGETS=gfx1201
 cmake --build build -j
 
-# Example: serve Qwen 4 35B OpenCast (edit model/vector paths in configs/tp4-qwen4-35b-opencast.yaml)
+# Example: serve Qwen 4 35B OpenCast (edit model/vector paths in configs/tp2-qwen4-35b-opencast.yaml)
 RADIANCE_HOME=$PWD/build/radiance_home \
 OPENCAST_BUNDLE=/path/to/control-vector.ocast \
 RADIANCE_HC_QUANT_E4M3=1 \
-  ./build/bin/radiance --config configs/tp4-qwen4-35b-opencast.yaml
+  ./build/bin/radiance --config configs/tp2-qwen4-35b-opencast.yaml
+```
+
+For the verified 2x baseline:
+
+```sh
+export RADIANCE_HOME=$PWD/build/radiance_home
+./build/bin/radiance --config configs/tp2-ds41-128gib.yaml --check
+./build/bin/radiance --config configs/tp2-ds41-128gib.yaml
 ```
 
 > **ABI note:** `RAD_ABI_VERSION` is `52`. Build `radiance`, in-tree plugins (`build/radiance_home/kernels/*.so`), and any out-of-tree plugin (such as v2 `opencast.so`) against the same checkout.
@@ -87,13 +99,13 @@ RADIANCE_HC_QUANT_E4M3=1 \
 ## Consolidated Single-Model Repos
 
 Earlier single-model experiment repos are archived and redirect here:
-- `Pearcenator/RadianceDeepSeek41` -> [`configs/tp4-ds41-256gib.yaml`](configs/tp4-ds41-256gib.yaml)
-- `Pearcenator/RadianceNemoChonk` -> [`configs/tp4-nemochonk-flash-256gib.yaml`](configs/tp4-nemochonk-flash-256gib.yaml) / [`configs/tp4-nemochonk-nano-allvram.yaml`](configs/tp4-nemochonk-nano-allvram.yaml)
-- `Pearcenator/RadianceErnie55` -> [`configs/tp4-ernie55-flash.yaml`](configs/tp4-ernie55-flash.yaml)
-- `Pearcenator/RadianceQwen4` -> [`configs/tp4-qwen4-35b-opencast.yaml`](configs/tp4-qwen4-35b-opencast.yaml)
-- `Pearcenator/RadianceHy4Flash` -> [`configs/tp4-hy4-flash-ar.yaml`](configs/tp4-hy4-flash-ar.yaml)
+- `Pearcenator/RadianceDeepSeek41` -> [`configs/tp2-ds41-128gib.yaml`](configs/tp2-ds41-128gib.yaml) / [`configs/tp2-ds41-256gib.yaml`](configs/tp2-ds41-256gib.yaml) (legacy 4x: [`configs/legacy/tp4-ds41-256gib.yaml`](configs/legacy/tp4-ds41-256gib.yaml))
+- `Pearcenator/RadianceNemoChonk` -> [`configs/tp2-nemochonk-flash-256gib.yaml`](configs/tp2-nemochonk-flash-256gib.yaml) / [`configs/tp2-nemochonk-nano.yaml`](configs/tp2-nemochonk-nano.yaml) (legacy 4x: [`configs/legacy/tp4-nemochonk-flash-256gib.yaml`](configs/legacy/tp4-nemochonk-flash-256gib.yaml) / [`configs/legacy/tp4-nemochonk-nano-allvram.yaml`](configs/legacy/tp4-nemochonk-nano-allvram.yaml))
+- `Pearcenator/RadianceErnie55` -> [`configs/tp2-ernie55-flash.yaml`](configs/tp2-ernie55-flash.yaml) (legacy 4x: [`configs/legacy/tp4-ernie55-flash.yaml`](configs/legacy/tp4-ernie55-flash.yaml))
+- `Pearcenator/RadianceQwen4` -> [`configs/tp2-qwen4-35b-opencast.yaml`](configs/tp2-qwen4-35b-opencast.yaml) (legacy 4x: [`configs/legacy/tp4-qwen4-35b-opencast.yaml`](configs/legacy/tp4-qwen4-35b-opencast.yaml))
+- `Pearcenator/RadianceHy4Flash` -> [`configs/tp2-hy4-flash-ar.yaml`](configs/tp2-hy4-flash-ar.yaml) (legacy 4x: [`configs/legacy/tp4-hy4-flash-ar.yaml`](configs/legacy/tp4-hy4-flash-ar.yaml))
 
-Full hardware notes, v2.12.0 rebase issue report, OpenCast v2 plugin build steps, and automatic release/README sync policy live in **[`TP4-LAB.md`](TP4-LAB.md)** and **[`docs/NEMOCHONK.md`](docs/NEMOCHONK.md)**. Upstream Radiance documentation follows below.
+Full hardware notes, the v2.12.0 rebase issue report, OpenCast v2 plugin build steps, automatic release/README sync policy, 2x placement notes, and legacy provenance live in **[`TP2-LAB.md`](TP2-LAB.md)**, **[`configs/README.md`](configs/README.md)**, and **[`docs/NEMOCHONK.md`](docs/NEMOCHONK.md)**. Upstream Radiance documentation follows below.
 
 ---
 

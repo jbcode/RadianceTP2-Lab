@@ -1,5 +1,7 @@
 # ds41-tp4-kernels-arch: Stage 2A DS41 TP4 kernels, architecture and vision cache
 
+> **Historical 4x R9700 TP4 record.** Presets and benchmark numbers referenced below are legacy 4x artifacts, now archived under `configs/legacy/` and `docs/benchmarks/legacy-tp4/`; they are not the active 2x R9700 TP2 setup.
+
 Branch: `feat/ds41-tp4-kernels-arch` (base `main`, Radiance v2.11.0, ABI 52, commit `6ff9e6ba`)
 
 ## Goal
@@ -77,7 +79,7 @@ DS41-only helper files added on this branch: `libr4d/r4d_ar_coded_w.h`, `tests/d
 Worker checks are host-only; per task rules, no C++ was compiled on macOS and no local `build/` directory was created. No build was run on `aibuild`, and `:11437` / `:11438` were not touched.
 
 1. `git diff --check`: clean (exit 0).
-2. `git diff main -- libr4d/r4d_hc_bf16.hip core/util/json.h`: empty. `git diff main -- arch/mistrallarge5 libr4d/r4d_ar_wres.hip libr4d/r4d_wres_wrn.h configs/tp4-nemochonk-* core/place core/sched configs/tp4-ds41-*`: empty.
+2. `git diff main -- libr4d/r4d_hc_bf16.hip core/util/json.h`: empty. `git diff main -- arch/mistrallarge5 libr4d/r4d_ar_wres.hip libr4d/r4d_wres_wrn.h configs/legacy/tp4-nemochonk-* core/place core/sched configs/legacy/tp4-ds41-*`: empty.
 3. `RAD_ABI_VERSION` is `52`; `RadBatch` size/offset checks in `abi/rad_abi_layout_rows.h`, `tests/abi_layout_table.h`, `tests/abi_layout_test.cpp` and `core/runtime/ctx.cpp` agree on 568 bytes and `ckpt_next` at 560.
 4. Conflict-marker scan over C/C++/HIP/INC files: none. Static brace/paren balance delta compared with `main` and `ds41-gh/main` baselines for the edited shared headers/tests: same pre-existing raw-string/comment imbalance, no new imbalance introduced.
 5. Python audits confirmed DS41 row names, plugin declarations, schema `kRadSo_80` live operand, 15-argument gated-quant/swiglu launches, and DS41 `rad_kernel_chain` row entries are present in the work tree; `r4d_rows.cpp` includes its four DS41 include blocks twice intentionally (two sections, as on main).

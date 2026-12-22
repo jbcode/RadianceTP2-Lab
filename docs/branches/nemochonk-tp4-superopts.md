@@ -1,5 +1,7 @@
 # NemoChonk Layer 2 TP4 superopts (Stage 1B)
 
+> **Historical 4x R9700 TP4 record.** Presets and benchmark numbers referenced below are legacy 4x artifacts, now archived under `configs/legacy/` and `docs/benchmarks/legacy-tp4/`; they are not the active 2x R9700 TP2 setup.
+
 ## Goal
 
 Port Stage 1B of the NemoChonk TP4 RDNA4 superopts and TP4 presets from read-only
@@ -24,7 +26,7 @@ Branch: `feat/nemochonk-tp4-superopts`. Target: `main`. Worktree:
 | `5c0de8d3` | Parity-balanced 512-row width-split for Flash 422B, `WrnLds` barrier fix, and single-queue `gfx1201` defaults; `rad_block_gdp.h`, `rad_block_latent_moe.h`, `rad_block_sdsa.h`, `rad_block_ernie_dsa`/`r4d_ernie_dsa.hip`, `r4d_moe_iqr.hip`, `r4d_moe_mxfp4.hip`, `r4d_nemochonk_elem_bf16.hip`, `r4d_rows.cpp`, `r4d_wres_wrn.h`, and `tests/mistrallarge5_moe_test.cpp`. |
 | `1691af3a` | Keep `dsa_token_score_tiled_kernel<8>` WMMA wave-convergent on `gfx12` (`libr4d/r4d_ernie_dsa.hip`). |
 | `6f157037` | `docs/NEMOCHONK.md`: TP4 IQ8R-Head serving notes, width-split/lane1 options, and measured results. |
-| `ce35f236` | Four TP4 presets under the TP4 namespace and `docs/NEMOCHONK.md` updates: `configs/tp4-nemochonk-nano-allvram.yaml`, `configs/tp4-nemochonk-flash-128gib.yaml`, `configs/tp4-nemochonk-flash-256gib.yaml`, `configs/tp4-nemochonk-flash-1m-8lane-256gib.yaml`. |
+| `ce35f236` | Four TP4 presets under the TP4 namespace and `docs/NEMOCHONK.md` updates: `configs/legacy/tp4-nemochonk-nano-allvram.yaml`, `configs/legacy/tp4-nemochonk-flash-128gib.yaml`, `configs/legacy/tp4-nemochonk-flash-256gib.yaml`, `configs/legacy/tp4-nemochonk-flash-1m-8lane-256gib.yaml`. |
 
 ## Skipped or absorbed work
 
@@ -63,7 +65,7 @@ Kernel header also added: `libr4d/r4d_wres_wrn.h` (shared row body and `WrnArgs`
 
 Local checks for this follow-up head:
 
-- `python3 -B scripts/check_radiance_yaml.py configs/tp4-nemochonk-*.yaml` — passed.
+- `python3 -B scripts/check_radiance_yaml.py configs/legacy/tp4-nemochonk-*.yaml` — passed.
 - `python3 -B -m unittest discover -s tests -p 'test_check_radiance_*.py'` — passed.
 - `git diff --check` — clean.
 - No C++ was compiled or run on macOS and no local `build/` was created, per constraints; the new `tests/ref_test.cpp` and `libavx/avx_check_hand.cpp` cases are not compiled or run here.

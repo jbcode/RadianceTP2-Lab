@@ -37,6 +37,17 @@ class CleanRecipes(unittest.TestCase):
         findings = lint.check_recipe(CLEAN_RECIPE, [("*attn_q_a*", 1024)])
         self.assertEqual(findings, [])
 
+    def test_clean_recipe_passes_tp2_check_when_groups_divide(self):
+        findings = lint.check_recipe(CLEAN_RECIPE, tp2_entries=[("*attn_q_a*", 512)])
+        self.assertEqual(findings, [])
+
+    def test_tp2_check_reports_group_and_k_findings(self):
+        text = "blk.*.gdp_out.weight gptq codes=i8 group=512\n"
+        findings = lint.check_recipe(text, tp2_entries=[("*gdp_out*", 1536)])
+        self.assertEqual(codes(findings), ["tp2-group"])
+        findings = lint.check_recipe(text, tp2_entries=[("*gdp_out*", 1537)])
+        self.assertEqual(codes(findings), ["tp2-k"])
+
     def test_line_numbers_count_comments_and_blank_lines(self):
         text = "# comment\n\nblk.{1,2}.weight cast dtype=bf16\n"
         findings = lint.check_recipe(text)
@@ -282,6 +293,25 @@ class CommandLine(unittest.TestCase):
             path = self.write_recipe(tmp, CLEAN_RECIPE)
             status, out, err = self.run_cli(path, "--check-tp4-k", "*attn_q_a*:1024")
         self.assertEqual((status, out, err), (0, "", ""))
+
+    def test_tp2_cli_reports_tp2_group_and_k(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            group_path = self.write_recipe(
+                tmp, "blk.*.gdp_out.weight gptq codes=i8 group=512\n"
+            )
+            k_path = Path(tmp) / "k.recipe"
+            k_path.write_text("blk.*.gdp_out.weight gptq codes=i8 group=256\n", encoding="utf-8")
+            status, out, err = self.run_cli(
+                group_path, str(k_path), "--check-tp2-k", "*gdp_out*:1536"
+            )
+            self.assertEqual(status, 1)
+            self.assertEqual(err, "")
+            lines = out.splitlines()
+            self.assertEqual(len(lines), 1)
+            self.assertTrue(lines[0].startswith("%s:1: tp2-group:" % group_path))
+            status, out, err = self.run_cli(group_path, "--check-tp2-k", "*gdp_out*:1537")
+        self.assertEqual(status, 1)
+        self.assertTrue(out.splitlines()[0].startswith("%s:1: tp2-k:" % group_path))
 
     def test_findings_exit_one_with_path_and_line(self):
         with tempfile.TemporaryDirectory() as tmp:

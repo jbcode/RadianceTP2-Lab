@@ -1,5 +1,7 @@
 # You now have two optional offline checkers for Radiance config files and recipes
 
+> **Historical 4x R9700 TP4 record.** Presets and benchmark numbers referenced below are legacy 4x artifacts, now archived under `configs/legacy/` and `docs/benchmarks/legacy-tp4/`; they are not the active 2x R9700 TP2 setup.
+
 Branch: chore/tp4-config-checks
 
 PR: #4 (http://192.168.50.196:3001/pearce/radiance-tp4-lab/pulls/4), squash-merged by the lab parent after review.

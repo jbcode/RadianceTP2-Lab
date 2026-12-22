@@ -1,5 +1,7 @@
 # Stage 2A ports DS41 TP4 kernels, architecture, vision cache, and router downgrade onto v2.11.0
 
+> **Historical 4x R9700 TP4 record.** Presets and benchmark numbers referenced below are legacy 4x artifacts, now archived under `configs/legacy/` and `docs/benchmarks/legacy-tp4/`; they are not the active 2x R9700 TP2 setup.
+
 Branch: feat/ds41-tp4-kernels-arch
 
 PR #10.
